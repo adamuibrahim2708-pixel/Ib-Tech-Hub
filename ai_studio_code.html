@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV Maker Naija — Build a Professional CV in Minutes</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS v3 CDN (ensures reliable hex colors for html2pdf) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- html2pdf.js CDN for 1-click PDF download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* A4 CV Sheet styling using explicit hex colors for crisp PDF export */
+    .cv-paper {
+      background-color: #ffffff;
+      color: #1e293b;
+      width: 100%;
+      max-width: 794px;
+      min-height: 1050px;
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12);
+    }
+
+    .cv-header-bg {
+      background-color: #1e3a8a;
+      background-image: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: #ffffff;
+    }
+
+    .cv-section-title {
+      color: #1e40af;
+      border-bottom: 2px solid #dbeafe;
+      letter-spacing: 0.04em;
+    }
+
+    .cv-skill-badge {
+      background-color: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+
+    /* Clean scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    /* Print fallback styling */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #cv-sheet, #cv-sheet * {
+        visibility: visible;
+      }
+      #cv-sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-700 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-bold text-lg sm:text-xl text-slate-900 leading-none">CV Maker Naija</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Free & Easy
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block mt-0.5">Create a job-winning CV in simple steps</p>
+        </div>
+      </div>
+
+      <!-- Top Actions -->
+      <div class="flex items-center gap-2">
+        <button onclick="fillSampleData()" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+          Fill Sample
+        </button>
+
+        <button onclick="openAiModal()" type="button" title="Connect OpenAI or Gemini API Key (Optional)" class="px-3 py-2 text-xs sm:text-sm font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="hidden md:inline">AI Settings</span>
+        </button>
+
+        <button onclick="downloadPDF()" id="headerPdfBtn" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Download PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Tab Switcher -->
+    <div class="lg:hidden border-t border-slate-200 bg-slate-50 px-4 py-2 grid grid-cols-2 gap-2">
+      <button id="tab-edit" onclick="switchMobileTab('edit')" type="button" class="py-2 text-sm font-semibold rounded-lg bg-blue-700 text-white shadow-sm transition">
+        1. Fill Your Details
+      </button>
+      <button id="tab-preview" onclick="switchMobileTab('preview')" type="button" class="py-2 text-sm font-semibold rounded-lg bg-white text-slate-700 border border-slate-200 transition">
+        2. See CV Preview
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN: Clean User Form -->
+      <section id="form-panel" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="mb-5">
+          <h2 class="font-display font-bold text-lg text-slate-900">Tell Us About Yourself</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            No stress! Just type what you know in simple English, then click <strong class="text-blue-700">Generate My CV</strong> to polish it nicely.
+          </p>
+        </div>
+
+        <form id="cv-form" onsubmit="event.preventDefault(); generateAICV();" class="space-y-4">
+          <!-- Full Name -->
+          <div>
+            <label for="fullName" class="block text-sm font-semibold text-slate-700 mb-1">Full Name <span class="text-red-500">*</span></label>
+            <input id="fullName" type="text" placeholder="e.g. Chinedu Samuel Okafor" required
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+          </div>
+
+          <!-- Phone & Email -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="phone" class="block text-sm font-semibold text-slate-700 mb-1">Phone Number <span class="text-red-500">*</span></label>
+              <input id="phone" type="tel" placeholder="e.g. 0803 123 4567" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+            </div>
+            <div>
+              <label for="email" class="block text-sm font-semibold text-slate-700 mb-1">Email Address <span class="text-red-500">*</span></label>
+              <input id="email" type="email" placeholder="e.g. chinedu@gmail.com" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+            </div>
+          </div>
+
+          <!-- Address & Job Target -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="address" class="block text-sm font-semibold text-slate-700 mb-1">Address (City) <span class="text-red-500">*</span></label>
+              <input id="address" type="text" placeholder="e.g. Wuse II, Abuja" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+            </div>
+            <div>
+              <label for="targetJob" class="block text-sm font-semibold text-slate-700 mb-1">Job You Want to Apply For <span class="text-red-500">*</span></label>
+              <input id="targetJob" type="text" placeholder="e.g. Digital Marketer or Driver" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+            </div>
+          </div>
+
+          <!-- Education -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="education" class="block text-sm font-semibold text-slate-700">Education</label>
+              <span class="text-[11px] text-slate-400">SSCE, OND, HND, B.Sc., NYSC</span>
+            </div>
+            <textarea id="education" rows="2" placeholder="e.g. B.Sc. Business Administration - University of Abuja (2022)&#10;SSCE - Government Secondary School, Garki (2017)"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition"></textarea>
+          </div>
+
+          <!-- Work Experience -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="experience" class="block text-sm font-semibold text-slate-700">Work Experience</label>
+              <span class="text-[11px] text-slate-400">Write rough notes if you want</span>
+            </div>
+            <textarea id="experience" rows="4" placeholder="e.g. I worked as a Sales Officer at Mega Plaza Abuja for 2 years, attending to customers and managing stock. Also drove for Bolt for 1 year with high ratings."
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition"></textarea>
+          </div>
+
+          <!-- Skills -->
+          <div>
+            <label for="skills" class="block text-sm font-semibold text-slate-700 mb-1">Skills (separate with commas)</label>
+            <input id="skills" type="text" placeholder="e.g. AI, Marketing, Driving, Microsoft Excel, Customer Service"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+            <!-- Quick Skill Chips -->
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <span class="text-[11px] text-slate-500 mr-1 self-center">Quick add:</span>
+              <button type="button" onclick="addSkillChip('AI Tools')" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 transition">+ AI Tools</button>
+              <button type="button" onclick="addSkillChip('Marketing')" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 transition">+ Marketing</button>
+              <button type="button" onclick="addSkillChip('Driving')" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 transition">+ Driving</button>
+              <button type="button" onclick="addSkillChip('Customer Service')" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 transition">+ Customer Service</button>
+              <button type="button" onclick="addSkillChip('Microsoft Office')" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 transition">+ MS Office</button>
+            </div>
+          </div>
+
+          <!-- Generate AI Button -->
+          <div class="pt-2 space-y-2.5">
+            <button id="generateBtn" type="submit"
+              class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-blue-700 to-blue-600 hover:from-blue-800 hover:to-blue-700 text-white font-semibold text-base shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition transform active:scale-[0.99] cursor-pointer">
+              <svg id="sparkleIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+              </svg>
+              <span id="generateBtnText">Generate My CV</span>
+            </button>
+
+            <button type="button" onclick="clearForm()" class="w-full py-2 text-xs font-medium text-slate-500 hover:text-slate-700 transition cursor-pointer">
+              Clear All Fields
+            </button>
+          </div>
+        </form>
+
+        <!-- Status Toast -->
+        <div id="statusToast" class="hidden mt-4 p-3 rounded-xl text-sm font-medium border"></div>
+      </section>
+
+      <!-- RIGHT COLUMN: Live CV Preview -->
+      <section id="preview-panel" class="hidden lg:block lg:col-span-7">
+        <!-- Preview Action Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3 bg-white px-4 py-3 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-sm font-semibold text-slate-800">Live CV Preview</span>
+            <span id="aiBadge" class="hidden px-2 py-0.5 text-[11px] font-semibold rounded-full bg-blue-100 text-blue-700">
+              AI Polished ✓
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="window.print()" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+              Print
+            </button>
+            <button onclick="downloadPDF()" id="previewPdfBtn" type="button" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Download as PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Actual CV Paper (Blue & White Modern Design) -->
+        <div class="flex justify-center">
+          <div id="cv-sheet" class="cv-paper rounded-xl overflow-hidden border border-slate-200">
+            <!-- CV Top Header Band -->
+            <div class="cv-header-bg px-7 sm:px-10 py-8">
+              <div class="flex flex-col gap-2">
+                <h2 id="cv-name" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight uppercase text-white">
+                  Your Full Name
+                </h2>
+                <p id="cv-target-job" class="text-blue-100 text-base sm:text-lg font-semibold tracking-wide">
+                  Target Job Title
+                </p>
+              </div>
+
+              <!-- Contact Strip -->
+              <div class="mt-5 pt-4 border-t border-white/20 flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm text-blue-50">
+                <div class="flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-blue-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                  </svg>
+                  <span id="cv-phone">+234 800 000 0000</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-blue-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                  <span id="cv-email">youremail@example.com</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-blue-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span id="cv-address">Abuja, Nigeria</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- CV Body Content -->
+            <div class="px-7 sm:px-10 py-8 space-y-7 bg-white">
+              <!-- Professional Summary -->
+              <div>
+                <h3 class="cv-section-title font-display text-sm font-bold uppercase pb-1.5 mb-3">
+                  Professional Summary
+                </h3>
+                <p id="cv-summary" class="text-sm text-slate-700 leading-relaxed">
+                  Dedicated and reliable professional ready to contribute strong work ethic, adaptability, and practical skills. Click "Generate My CV" to automatically create a tailored summary for your dream job.
+                </p>
+              </div>
+
+              <!-- Work Experience -->
+              <div>
+                <h3 class="cv-section-title font-display text-sm font-bold uppercase pb-1.5 mb-3">
+                  Work Experience
+                </h3>
+                <div id="cv-experience" class="text-sm text-slate-700 leading-relaxed space-y-2">
+                  <p class="text-slate-400 italic">Your work experience will appear here in clean, professional bullet points.</p>
+                </div>
+              </div>
+
+              <!-- Education -->
+              <div>
+                <h3 class="cv-section-title font-display text-sm font-bold uppercase pb-1.5 mb-3">
+                  Education & Qualifications
+                </h3>
+                <div id="cv-education" class="text-sm text-slate-700 leading-relaxed space-y-1.5">
+                  <p class="text-slate-400 italic">Your school certificates or degrees (e.g. SSCE, OND, HND, B.Sc.) will show here.</p>
+                </div>
+              </div>
+
+              <!-- Core Skills -->
+              <div>
+                <h3 class="cv-section-title font-display text-sm font-bold uppercase pb-1.5 mb-3">
+                  Core Skills & Competencies
+                </h3>
+                <div id="cv-skills" class="flex flex-wrap gap-2">
+                  <span class="cv-skill-badge px-3 py-1 rounded-md text-xs font-semibold">Communication</span>
+                  <span class="cv-skill-badge px-3 py-1 rounded-md text-xs font-semibold">Time Management</span>
+                  <span class="cv-skill-badge px-3 py-1 rounded-md text-xs font-semibold">Teamwork</span>
+                </div>
+              </div>
+
+              <!-- Referees Note -->
+              <div class="pt-3 border-t border-slate-100">
+                <p class="text-xs text-slate-500">
+                  <strong class="text-slate-700">Referees:</strong> Available upon request.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Optional AI Settings Modal -->
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display font-bold text-lg text-slate-900">AI Writer Settings (Optional)</h3>
+        <button onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+        CV Maker Naija already includes a smart built-in writer that works for free! If you want to connect your own <strong>OpenAI</strong> or <strong>Google Gemini</strong> API key for custom AI rewriting, enter it below (saved only in your browser).
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">AI Provider</label>
+          <select id="aiProvider" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="builtin">Built-in Smart Naija CV Engine (Free, Instant)</option>
+            <option value="gemini">Google Gemini API</option>
+            <option value="openai">OpenAI API (GPT-4o-mini)</option>
+          </select>
+        </div>
+
+        <div id="apiKeyWrapper">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">API Key</label>
+          <input id="aiApiKey" type="password" placeholder="Paste your API key here..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeAiModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancel</button>
+        <button onclick="saveAiSettings()" class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-8">
+    Built for Nigerian job seekers • <strong class="text-slate-700">CV Maker Naija</strong>
+  </footer>
+
+  <script>
+    // State for AI-generated content vs raw typing
+    let aiState = {
+      polished: false,
+      summary: "",
+      experienceBullets: [],
+      skillsList: []
+    };
+
+    const fields = ["fullName", "phone", "email", "address", "targetJob", "education", "experience", "skills"];
+
+    // Escape HTML to safely display user input
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Live update preview whenever user types
+    fields.forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        // Reset AI polished mode if user edits experience/skills manually after polishing
+        if (id === "experience" || id === "skills" || id === "targetJob") {
+          aiState.polished = false;
+          document.getElementById("aiBadge").classList.add("hidden");
+        }
+        updateLivePreview();
+      });
+    });
+
+    function getFormData() {
+      return {
+        fullName: document.getElementById("fullName").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        address: document.getElementById("address").value.trim(),
+        targetJob: document.getElementById("targetJob").value.trim(),
+        education: document.getElementById("education").value.trim(),
+        experience: document.getElementById("experience").value.trim(),
+        skills: document.getElementById("skills").value.trim(),
+      };
+    }
+
+    function updateLivePreview() {
+      const data = getFormData();
+
+      document.getElementById("cv-name").textContent = data.fullName || "Your Full Name";
+      document.getElementById("cv-target-job").textContent = data.targetJob || "Target Job Title";
+      document.getElementById("cv-phone").textContent = data.phone || "+234 800 000 0000";
+      document.getElementById("cv-email").textContent = data.email || "youremail@example.com";
+      document.getElementById("cv-address").textContent = data.address || "Abuja, Nigeria";
+
+      // Education formatting
+      const eduEl = document.getElementById("cv-education");
+      if (data.education) {
+        const lines = data.education.split(/\n+/).map(l => l.trim()).filter(Boolean);
+        eduEl.innerHTML = lines.map(line => `
+          <div class="flex items-start gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600 mt-2 shrink-0"></span>
+            <span class="font-medium text-slate-800">${escapeHTML(line)}</span>
+          </div>
+        `).join("");
+      } else {
+        eduEl.innerHTML = `<p class="text-slate-400 italic">Your school certificates or degrees (e.g. SSCE, OND, HND, B.Sc.) will show here.</p>`;
+      }
+
+      // Summary, Experience, Skills (use AI state if polished, otherwise clean live preview)
+      const summaryEl = document.getElementById("cv-summary");
+      const expEl = document.getElementById("cv-experience");
+      const skillsEl = document.getElementById("cv-skills");
+
+      if (aiState.polished) {
+        summaryEl.textContent = aiState.summary;
+        expEl.innerHTML = aiState.experienceBullets.map(item => `
+          <div class="flex items-start gap-2.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600 mt-2 shrink-0"></span>
+            <span>${escapeHTML(item)}</span>
+          </div>
+        `).join("");
+
+        skillsEl.innerHTML = aiState.skillsList.map(skill => `
+          <span class="cv-skill-badge px-3 py-1 rounded-md text-xs font-semibold">${escapeHTML(skill)}</span>
+        `).join("");
+      } else {
+        // Basic live preview while typing
+        if (data.targetJob || data.experience) {
+          summaryEl.textContent = `Motivated ${data.targetJob || "professional"} based in ${data.address || "Nigeria"}, eager to add value through strong reliability, problem-solving, and hands-on experience. Click "Generate My CV" to polish this summary with AI.`;
+        } else {
+          summaryEl.textContent = `Dedicated and reliable professional ready to contribute strong work ethic, adaptability, and practical skills. Click "Generate My CV" to automatically create a tailored summary for your dream job.`;
+        }
+
+        if (data.experience) {
+          const lines = data.experience.split(/\n+/).map(l => l.trim()).filter(Boolean);
+          expEl.innerHTML = lines.map(line => `
+            <div class="flex items-start gap-2.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-600 mt-2 shrink-0"></span>
+              <span>${escapeHTML(line)}</span>
+            </div>
+          `).join("");
+        } else {
+          expEl.innerHTML = `<p class="text-slate-400 italic">Your work experience will appear here in clean, professional bullet points.</p>`;
+        }
+
+        const rawSkills = data.skills
+          ? data.skills.split(/,|\n/).map(s => s.trim()).filter(Boolean)
+          : ["Communication", "Time Management", "Teamwork"];
+
+        skillsEl.innerHTML = rawSkills.map(skill => `
+          <span class="cv-skill-badge px-3 py-1 rounded-md text-xs font-semibold">${escapeHTML(skill)}</span>
+        `).join("");
+      }
+    }
+
+    // Add quick skill chip
+    function addSkillChip(skillName) {
+      const input = document.getElementById("skills");
+      const current = input.value.split(",").map(s => s.trim()).filter(Boolean);
+      if (!current.some(s => s.toLowerCase() === skillName.toLowerCase())) {
+        current.push(skillName);
+        input.value = current.join(", ");
+        aiState.polished = false;
+        document.getElementById("aiBadge").classList.add("hidden");
+        updateLivePreview();
+      }
+    }
+
+    // Mobile tab switcher
+    function switchMobileTab(tab) {
+      const formPanel = document.getElementById("form-panel");
+      const previewPanel = document.getElementById("preview-panel");
+      const tabEdit = document.getElementById("tab-edit");
+      const tabPreview = document.getElementById("tab-preview");
+
+      if (tab === "edit") {
+        formPanel.classList.remove("hidden");
+        previewPanel.classList.add("hidden");
+        previewPanel.classList.remove("block");
+        tabEdit.className = "py-2 text-sm font-semibold rounded-lg bg-blue-700 text-white shadow-sm transition";
+        tabPreview.className = "py-2 text-sm font-semibold rounded-lg bg-white text-slate-700 border border-slate-200 transition";
+      } else {
+        formPanel.classList.add("hidden");
+        previewPanel.classList.remove("hidden");
+        previewPanel.classList.add("block");
+        tabPreview.className = "py-2 text-sm font-semibold rounded-lg bg-blue-700 text-white shadow-sm transition";
+        tabEdit.className = "py-2 text-sm font-semibold rounded-lg bg-white text-slate-700 border border-slate-200 transition";
+      }
+    }
+
+    // Show feedback toast
+    function showToast(message, type = "success") {
+      const toast = document.getElementById("statusToast");
+      toast.classList.remove("hidden", "bg-emerald-50", "text-emerald-800", "border-emerald-200", "bg-amber-50", "text-amber-800", "border-amber-200");
+      if (type === "success") {
+        toast.classList.add("bg-emerald-50", "text-emerald-800", "border-emerald-200");
+      } else {
+        toast.classList.add("bg-amber-50", "text-amber-800", "border-amber-200");
+      }
+      toast.textContent = message;
+      setTimeout(() => toast.classList.add("hidden"), 5000);
+    }
+
+    // Main AI Generation Trigger
+    async function generateAICV() {
+      const data = getFormData();
+      if (!data.fullName || !data.targetJob) {
+        showToast("Please enter at least your Full Name and the Job You Want to Apply For.", "warn");
+        return;
+      }
+
+      const btn = document.getElementById("generateBtn");
+      const btnText = document.getElementById("generateBtnText");
+      btn.disabled = true;
+      btn.classList.add("opacity-80", "cursor-wait");
+      btnText.textContent = "Polishing your CV with AI...";
+
+      const provider = localStorage.getItem("cv_naija_provider") || "builtin";
+      const apiKey = localStorage.getItem("cv_naija_apikey") || "";
+
+      try {
+        let result;
+        if (provider === "gemini" && apiKey) {
+          result = await callGeminiAI(data, apiKey);
+        } else if (provider === "openai" && apiKey) {
+          result = await callOpenAI(data, apiKey);
+        } else {
+          // Small realistic delay for smooth UX
+          await new Promise(r => setTimeout(r, 700));
+          result = smartNaijaCvEngine(data);
+        }
+
+        aiState.polished = true;
+        aiState.summary = result.summary;
+        aiState.experienceBullets = result.experienceBullets;
+        aiState.skillsList = result.skillsList;
+
+        updateLivePreview();
+        document.getElementById("aiBadge").classList.remove("hidden");
+        showToast("Your CV has been polished in professional English! Check the preview.", "success");
+
+        // On mobile, smoothly jump to preview so user sees their generated CV
+        if (window.innerWidth < 1024) {
+          switchMobileTab("preview");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      } catch (err) {
+        console.error(err);
+        // Fallback smoothly to built-in engine if external API fails
+        const fallback = smartNaijaCvEngine(data);
+        aiState.polished = true;
+        aiState.summary = fallback.summary;
+        aiState.experienceBullets = fallback.experienceBullets;
+        aiState.skillsList = fallback.skillsList;
+        updateLivePreview();
+        document.getElementById("aiBadge").classList.remove("hidden");
+        showToast("External AI key had an issue, so we used our Built-in Smart Engine instead!", "warn");
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("opacity-80", "cursor-wait");
+        btnText.textContent = "Generate My CV";
+      }
+    }
+
+    // Optional Real Google Gemini API Call
+    async function callGeminiAI(data, apiKey) {
+      const prompt = buildPrompt(data);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      });
+      if (!res.ok) throw new Error("Gemini API error");
+      const json = await res.json();
+      const text = json.candidates[0].content.parts[0].text;
+      return JSON.parse(text);
+    }
+
+    // Optional Real OpenAI API Call
+    async function callOpenAI(data, apiKey) {
+      const prompt = buildPrompt(data);
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: "You are an expert Nigerian HR recruiter and CV writer. Always respond with valid JSON." },
+            { role: "user", content: prompt }
+          ]
+        })
+      });
+      if (!res.ok) throw new Error("OpenAI API error");
+      const json = await res.json();
+      return JSON.parse(json.choices[0].message.content);
+    }
+
+    function buildPrompt(data) {
+      return `Rewrite this Nigerian job seeker's rough details into polished, ATS-friendly, grammatically perfect professional CV English.
+Target Job: ${data.targetJob}
+Location: ${data.address}
+Education: ${data.education || "Not specified"}
+Work Experience notes: ${data.experience || "Entry-level / No formal experience provided"}
+Skills notes: ${data.skills || "General workplace skills"}
+
+Return ONLY valid JSON with this exact structure:
+{
+  "summary": "A compelling 3-4 sentence professional summary tailored to the Target Job.",
+  "experienceBullets": ["4 to 6 crisp, action-verb professional bullet points describing achievements and duties."],
+  "skillsList": ["6 to 9 cleanly phrased, capitalized professional skills relevant to the role."]
+}`;
+    }
+
+    // Built-in Smart Naija CV Engine (works 100% offline/free with zero API key)
+    function smartNaijaCvEngine(data) {
+      const role = toTitleCase(data.targetJob || "Professional");
+      const city = data.address || "Nigeria";
+      const rawExp = (data.experience || "").trim();
+      const rawSkills = (data.skills || "").split(/,|\n/).map(s => s.trim()).filter(Boolean);
+      const eduText = (data.education || "").toLowerCase();
+
+      // Detect education level for summary
+      let eduPhrase = "solid academic training";
+      if (eduText.includes("b.sc") || eduText.includes("bsc") || eduText.includes("b.eng") || eduText.includes("b.a") || eduText.includes("degree")) {
+        eduPhrase = "a strong university degree foundation";
+      } else if (eduText.includes("hnd")) {
+        eduPhrase = "Higher National Diploma (HND) training";
+      } else if (eduText.includes("nd") || eduText.includes("ond") || eduText.includes("diploma")) {
+        eduPhrase = "a solid National Diploma background";
+      } else if (eduText.includes("ssce") || eduText.includes("waec") || eduText.includes("neco")) {
+        eduPhrase = "completed secondary education and strong practical discipline";
+      }
+
+      // Role intelligence for tailored phrasing
+      const combined = `${role} ${rawExp} ${rawSkills.join(" ")}`.toLowerCase();
+      const topSkills = rawSkills.length > 0
+        ? rawSkills.slice(0, 3).map(polishSkillName).join(", ")
+        : "communication, organization, and problem-solving";
+
+      const summary = `Results-driven and dependable ${role} based in ${city}, combining ${eduPhrase} with hands-on strength in ${topSkills}. Known for integrity, punctuality, and delivering high-quality work under minimal supervision. Eager to contribute immediate operational value, streamline daily tasks, and support team success in a growth-focused organization.`;
+
+      // Convert rough experience sentences into executive bullet points
+      let experienceBullets = [];
+      if (rawExp) {
+        const chunks = rawExp
+          .split(/\n+|\.(?=\s|$)|;/)
+          .map(c => c.trim())
+          .filter(c => c.length > 4);
+
+        experienceBullets = chunks.map(chunk => polishExperienceLine(chunk));
+      }
+
+      // Add role-specific supportive bullet points if user only wrote 1-2 short notes
+      if (experienceBullets.length < 3) {
+        if (combined.includes("driv") || combined.includes("bolt") || combined.includes("uber") || combined.includes("dispatch")) {
+          experienceBullets.push(
+            "Operated vehicles safely and punctually across city routes while maintaining full compliance with Nigerian traffic regulations and vehicle maintenance checks.",
+            "Delivered courteous passenger and parcel service, consistently achieving high customer satisfaction ratings and zero preventable incidents.",
+            "Planned efficient daily routes using digital navigation tools to reduce fuel consumption and ensure on-time arrivals."
+          );
+        } else if (combined.includes("market") || combined.includes("sales") || combined.includes("social") || combined.includes("shop")) {
+          experienceBullets.push(
+            "Executed targeted promotional campaigns and customer engagement strategies that boosted brand visibility and drove consistent sales growth.",
+            "Built strong relationships with clients by identifying customer needs, resolving inquiries promptly, and encouraging repeat business.",
+            "Tracked daily sales records, inventory movement, and campaign performance metrics to support management decision-making."
+          );
+        } else if (combined.includes("ai") || combined.includes("tech") || combined.includes("software") || combined.includes("computer") || combined.includes("data")) {
+          experienceBullets.push(
+            "Applied modern digital tools and AI-assisted workflows to automate repetitive tasks, improve accuracy, and speed up project delivery.",
+            "Collaborated effectively with team members to troubleshoot technical issues, document processes, and maintain reliable digital operations.",
+            "Analyzed operational data and prepared clear, structured reports to guide daily planning and continuous improvement."
+          );
+        } else {
+          experienceBullets.push(
+            `Carried out daily ${role.toLowerCase()} responsibilities with high accuracy, accountability, and respect for company standards.`,
+            "Communicated clearly with supervisors, colleagues, and clients to ensure smooth workflow and timely task completion.",
+            "Maintained organized records and proactively supported team members during peak operational periods."
+          );
+        }
+      }
+
+      // Polish & enrich skills
+      const skillMap = new Map();
+      rawSkills.forEach(s => {
+        const polished = polishSkillName(s);
+        skillMap.set(polished.toLowerCase(), polished);
+      });
+
+      // Add complementary professional skills if user listed fewer than 6
+      const defaultExtras = ["Effective Communication", "Time Management", "Problem Solving", "Team Collaboration", "Attention to Detail", "Work Ethic & Integrity"];
+      for (const extra of defaultExtras) {
+        if (skillMap.size >= 7) break;
+        if (!skillMap.has(extra.toLowerCase())) {
+          skillMap.set(extra.toLowerCase(), extra);
+        }
+      }
+
+      return {
+        summary,
+        experienceBullets: experienceBullets.slice(0, 6),
+        skillsList: Array.from(skillMap.values())
+      };
+    }
+
+    function polishExperienceLine(line) {
+      let cleaned = line
+        .replace(/^[-•*]\s*/, "")
+        .replace(/\bi\s+worked\s+as\b/gi, "Served effectively as")
+        .replace(/\bi\s+work\s+as\b/gi, "Served as")
+        .replace(/\bi\s+worked\s+at\b/gi, "Contributed key operational support at")
+        .replace(/\bi\s+helped\b/gi, "Supported")
+        .replace(/\bi\s+did\b/gi, "Executed")
+        .replace(/\bi\s+managed\b/gi, "Successfully managed")
+        .replace(/\bi\s+drove\b/gi, "Safely operated vehicles and drove")
+        .replace(/\bi\s+sold\b/gi, "Promoted and sold")
+        .replace(/\bi\s+sabi\b/gi, "Demonstrated proficiency in")
+        .replace(/\balso\s+/gi, "")
+        .replace(/\bi\b/g, "I")
+        .trim();
+
+      // If sentence starts with lowercase or a passive noun, prefix an action verb
+      const startsWithAction = /^(Served|Contributed|Supported|Executed|Successfully|Safely|Promoted|Demonstrated|Managed|Led|Coordinated|Delivered|Handled|Maintained|Prepared|Assisted|Operated|Built|Designed|Created|Developed)/i.test(cleaned);
+      if (!startsWithAction) {
+        cleaned = "Effectively " + cleaned.charAt(0).toLowerCase() + cleaned.slice(1);
+      } else {
+        cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+      }
+
+      if (!/[.!?]$/.test(cleaned)) cleaned += ".";
+      return cleaned;
+    }
+
+    function polishSkillName(skill) {
+      const s = skill.trim();
+      const map = {
+        "ai": "AI Productivity Tools",
+        "ai tools": "AI Productivity Tools",
+        "driving": "Defensive & Commercial Driving",
+        "marketing": "Digital & Field Marketing",
+        "excel": "Microsoft Excel",
+        "word": "Microsoft Word",
+        "ms office": "Microsoft Office Suite",
+        "microsoft office": "Microsoft Office Suite",
+        "sales": "Sales & Customer Acquisition",
+        "customer service": "Customer Relationship Management",
+        "graphic design": "Graphic Design & Branding"
+      };
+      return map[s.toLowerCase()] || toTitleCase(s);
+    }
+
+    function toTitleCase(str) {
+      return str.replace(/\w\S*/g, txt => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
+    }
+
+    // Download CV as A4 PDF
+    async function downloadPDF() {
+      const element = document.getElementById("cv-sheet");
+      const name = (document.getElementById("fullName").value.trim() || "My_CV").replace(/[^a-zA-Z0-9]+/g, "_");
+      const btn = document.getElementById("previewPdfBtn");
+      const headerBtn = document.getElementById("headerPdfBtn");
+
+      // Temporarily ensure preview is visible on mobile while capturing
+      const previewPanel = document.getElementById("preview-panel");
+      const wasHiddenOnMobile = previewPanel.classList.contains("hidden");
+      if (wasHiddenOnMobile) {
+        previewPanel.classList.remove("hidden");
+      }
+
+      btn.textContent = "Creating PDF...";
+      headerBtn.disabled = true;
+
+      const opt = {
+        margin: [0, 0, 0, 0],
+        filename: `${name}_CV_Naija.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+      };
+
+      try {
+        await html2pdf().set(opt).from(element).save();
+      } catch (e) {
+        alert("Could not export automatically—opening browser Print dialog so you can 'Save as PDF'.");
+        window.print();
+      } finally {
+        if (wasHiddenOnMobile && window.innerWidth < 1024) {
+          previewPanel.classList.add("hidden");
+        }
+        btn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg> Download as PDF`;
+        headerBtn.disabled = false;
+      }
+    }
+
+    // Fill realistic Nigerian sample data
+    function fillSampleData() {
+      document.getElementById("fullName").value = "Amina Zainab Bello";
+      document.getElementById("phone").value = "0803 456 7890";
+      document.getElementById("email").value = "amina.bello@gmail.com";
+      document.getElementById("address").value = "Gwarinpa, Abuja";
+      document.getElementById("targetJob").value = "Digital Marketing & Sales Officer";
+      document.getElementById("education").value = "B.Sc. Mass Communication — Nasarawa State University (2022)\nNYSC Discharge Certificate — Abuja (2023)\nSSCE — Federal Government Girls' College (2017)";
+      document.getElementById("experience").value = "I worked as a Social Media & Sales Assistant at Zaria Fashion Hub for 2 years where I handled Instagram orders and answered customer DMs.\nI also helped run Facebook ads that increased monthly sales and managed delivery riders.";
+      document.getElementById("skills").value = "AI Tools, Digital Marketing, Sales, Customer Service, Canva, Microsoft Excel";
+
+      aiState.polished = false;
+      document.getElementById("aiBadge").classList.add("hidden");
+      updateLivePreview();
+      showToast("Sample loaded! Now click 'Generate My CV' to see the AI polish it.", "success");
+    }
+
+    function clearForm() {
+      fields.forEach(id => (document.getElementById(id).value = ""));
+      aiState = { polished: false, summary: "", experienceBullets: [], skillsList: [] };
+      document.getElementById("aiBadge").classList.add("hidden");
+      updateLivePreview();
+    }
+
+    // AI Modal Controls
+    function openAiModal() {
+      document.getElementById("aiProvider").value = localStorage.getItem("cv_naija_provider") || "builtin";
+      document.getElementById("aiApiKey").value = localStorage.getItem("cv_naija_apikey") || "";
+      document.getElementById("aiModal").classList.remove("hidden");
+    }
+
+    function closeAiModal() {
+      document.getElementById("aiModal").classList.add("hidden");
+    }
+
+    function saveAiSettings() {
+      const provider = document.getElementById("aiProvider").value;
+      const apiKey = document.getElementById("aiApiKey").value.trim();
+      localStorage.setItem("cv_naija_provider", provider);
+      localStorage.setItem("cv_naija_apikey", apiKey);
+      closeAiModal();
+      showToast("AI settings saved!", "success");
+    }
+
+    // Initialize preview on load
+    updateLivePreview();
+  </script>
+</body>
+</html>
